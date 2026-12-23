@@ -1,6 +1,6 @@
 # See the Mountains
 
-**Live:** https://see-the-mountains.vercel.app
+**Live:** https://see-the-mountains-school.vercel.app
 
 A smog forecast laid over a school timetable. In Almaty, Kazakhstan, people judge the air by whether they can see the mountains. This tool gives each lesson a window onto the same ridge, faded by that hour's PM2.5 forecast, and works out which classes should swap their outdoor lesson to breathe in less of it.
 
