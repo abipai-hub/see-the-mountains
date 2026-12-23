@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>See the Mountains: move PE into the cleanest lesson</title>
+<meta name="description" content="A smog forecast laid over the school timetable. It finds the cleanest lesson for each class that goes outside.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23bcd6e8' d='M0 0h32v32H0z'/%3E%3Cpath fill='%23fff' d='M2 27 12 8l5 8 4-5 10 16z'/%3E%3Cpath fill='%235f7f99' d='m12 8 5 8 4-5 10 16H15z' opacity='.75'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400..800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <span class="brand">See the Mountains</span>
+  <form id="search" role="search"><label for="city">School’s town</label><input id="city" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="hits"><ul id="hits" role="listbox" hidden></ul></form>
+</header>
+<main>
+  <h1 id="head" aria-live="polite">Loading the air forecast…</h1>
+  <p id="sub"></p>
+  <div id="days" role="group" aria-label="Day"></div>
+  <section id="board" aria-label="Lessons and outdoor classes"></section>
+  <p id="ridge"></p>
+  <div class="acts"><button id="add">Add a class</button><details id="bells"><summary>Change the bell schedule</summary><div id="bellform"></div></details></div>
+  <section class="two">
+    <div><h2>Notice for the door and the parents’ chat</h2><div id="langs" role="group" aria-label="Language"></div><pre id="notice" tabindex="0"></pre><button id="copy" class="main">Copy the notice</button> <button id="print">Print it</button></div>
+    <div><h2>Does a sensor near you disagree?</h2><p>The forecast covers a wide area, so it can miss smog trapped in a valley. Enter the PM2.5 reading from a nearby sensor and the plan will adjust.</p><div id="cal"></div></div>
+  </section>
+  <section class="how">
+    <h2>How the plan is made</h2>
+    <p><b>Dose, not just air quality.</b> A child who is running takes in about four times as much air as one standing still. For each class the tool multiplies the forecast PM2.5 by the air breathed at that age and effort, and by the minutes outside.</p>
+    <p><b>One plan for everyone.</b> Two classes can’t always share the yard. The tool compares every way of placing the classes and picks the one with the lowest total dose. It only suggests a move that is worth the trouble.</p>
+    <p><b>The view.</b> Each window shows the same ridge, 20 km away, through that lesson’s air. Particles scatter light, so the ridge fades as they build up. In dry air it disappears at about 35 µg/m³, which is also where air becomes unhealthy for sensitive groups, and that includes children. Fog hides mountains too, so a missing ridge is a reason to check the number.</p>
+    <p><b>Going indoors helps, but only partly.</b> A study in Almaty found that indoor PM2.5 was typically about 40% of the level outside.</p>
+    <h2>Limits</h2>
+    <p>Forecasts are wrong some days. Air quality categories are defined for 24-hour averages, and this tool applies them to single lessons as a guide. It isn’t medical advice. Children with asthma should follow their own plan. No school has tested it yet.</p>
+    <h2>Sources</h2>
+    <ul>
+      <li>Forecast: <a href="https://open-meteo.com/en/docs/air-quality-api">Open-Meteo Air Quality API</a>, using data from the Copernicus Atmosphere Monitoring Service</li>
+      <li>Advice by colour: US EPA and CDC, <i>Air Quality and Outdoor Activity Guidance for Schools</i>, 2014, in our own words</li>
+      <li>PM2.5 categories: US EPA, 2024 update</li>
+      <li>Breathing rates: US EPA, <i>Exposure Factors Handbook</i>, 2011, table 6-2</li>
+      <li>Indoor air in Almaty: <i>PLoS ONE</i>, 2023, <a href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC10159184/">cold season indoor PM study</a></li>
+      <li>Ridge visibility: the 5% contrast rule for visual range, with 4 m² of light blocked per gram of particles. That is a typical dry-air value and varies a lot.</li>
+    </ul>
+    <p>Built by a high school student with help from Anthropic’s Claude, which wrote the code and text. <a href="https://github.com/abipai-hub/see-the-mountains">Source code</a></p>
+  </section>
+</main>
+<noscript>This page needs JavaScript to load the forecast.</noscript>
+<script type="module" src="app.js"></script>
+</body>
+</html>
