@@ -2,7 +2,7 @@
 
 **Live:** https://see-the-mountains-school.vercel.app
 
-A smog forecast laid over a school timetable. In Almaty, Kazakhstan, people judge the air by whether they can see the mountains. This tool gives each lesson a window onto the same ridge, faded by that hour's PM2.5 forecast, and works out which classes should swap their outdoor lesson to breathe in less of it.
+A smog forecast laid over a school timetable. In Almaty, Kazakhstan, people judge the air by whether they can see the mountains. This tool draws that view across the school day, with the ridge fading in each lesson's PM2.5 forecast, and works out which classes should swap their outdoor lesson to breathe in less of it.
 
 - Works for any town, with a live 5-day hourly forecast.
 - Estimates each class's dose from PM2.5, age, effort and minutes outside.
@@ -17,7 +17,7 @@ No build step, no dependencies, no API key.
     python3 -m http.server 8000     # then open http://localhost:8000
     node --test                     # logic tests (Node 20+)
 
-`air.js` is the model and the solver (Hungarian method, checked against brute force on 300 random timetables). `scene.js` draws the view. `app.js` is the interface.
+`air.js` is the model and the solver (Hungarian method, checked against brute force on 300 random timetables). `scene.js` draws the view: a height map for the ridge, and every layer faded by its distance. `app.js` is the interface.
 
 ## Limits
 

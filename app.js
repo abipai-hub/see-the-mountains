@@ -1,6 +1,6 @@
 import { category, AGES, EFFORT, dose, ridgeVisible, clock, lessons, average, calibrate, plan } from './air.js';
 import { SAMPLE } from './sample.js';
-import { paint } from './scene.js';
+import { paint, photo } from './scene.js';
 
 const $ = s => document.querySelector(s), esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -51,9 +51,9 @@ function draw() {
     for (let d = first; d < days; d++) if ((plans[d].p?.saved ?? 0) > (plans[day].p?.saved ?? 0) + .005) day = d;
   }
   const { pm, p } = plans[day], place = air.live ? S.city.name : 'Almaty', L = bell();
-  $('#days').innerHTML = plans.map((x, d) => `<button data-d="${d}" aria-pressed="${d === day}"><b>${fmt(d, { weekday: 'short', day: 'numeric', month: 'short' })}</b><span>${!x.p ? 'no plan' : x.p.saved >= .01 ? `${pct(x.p.saved)}% less smog` : 'no moves needed'}</span></button>`).join('');
+  $('#days').innerHTML = plans.map((x, d) => `<button data-d="${d}" aria-pressed="${d === day}"><b>${fmt(d, { weekday: 'short' })} ${fmt(d, { day: 'numeric' })}<i> ${fmt(d, { month: 'short' })}</i></b><span>${!x.p ? 'no plan' : x.p.saved >= .01 ? `${pct(x.p.saved)}% less<i> smog</i>` : 'no moves<i> needed</i>'}</span></button>`).join('');
   $('#days').querySelectorAll('button').forEach(b => b.onclick = () => { day = +b.dataset.d; draw(); $(`#days [data-d="${day}"]`).focus(); });
-  const tab = $('#days [aria-pressed=true]'); $('#days').scrollLeft = tab.offsetLeft - $('#days').offsetLeft - 12;
+  const tab = $('#days [aria-pressed=true]'); $('#days').scrollLeft = tab.offsetLeft - $('#days').offsetLeft - 3;
 
   const moved = p ? S.classes.map((c, i) => i).filter(i => p.to[i] !== S.classes[i].lesson) : [], wd = fmt(day, { weekday: 'long' });
   const best = pm.indexOf(Math.min(...pm)), worst = pm.indexOf(Math.max(...pm));
@@ -65,19 +65,22 @@ function draw() {
     : `The air is cleanest in lesson ${best + 1}, at ${Math.round(pm[best])} µg/m³ of PM2.5, and worst in lesson ${worst + 1}, at ${Math.round(pm[worst])}.`) + (S.edited ? '' : ' The classes below are examples. Change them to yours.');
 
   $('#board').style.setProperty('--n', L.length);
-  $('#board').innerHTML = `<div class="head"><div class="corner">Lesson</div>${L.map((l, i) => { const c = category(pm[i]); return `<div class="pane"><canvas role="img" aria-label="Lesson ${l.n}: the ridge is ${ridgeVisible(pm[i]) ? 'visible' : 'hidden by smog'}"></canvas><b>${l.n}</b><time>${clock(l.from)}</time><span class="pm">${Math.round(pm[i])}</span><span class="word">${c.word}</span></div>`; }).join('')}</div>` +
-    S.classes.map((c, i) => row(c, i, p, pm, L)).join('');
+  const said = p ? S.classes.map((c, i) => category(pm[p.to[i]]).advice) : [], same = said.length > 1 && said.every(a => a === said[0]);
+  $('#board').innerHTML = `<div class="head"><div class="corner"><b>Lesson</b><time>Starts at</time><span class="pm">PM2.5, µg/m³</span></div>${L.map((l, i) => `<div class="pane"><b>${l.n}</b><time>${clock(l.from)}</time><span class="pm">${Math.round(pm[i])}</span><span class="word">${category(pm[i]).word}</span></div>`).join('')}</div>` +
+    S.classes.map((c, i) => row(c, i, p, L, same ? '' : said[i])).join('');
   wireRows();
   const lost = pm.map((v, i) => ridgeVisible(v) ? 0 : i + 1).filter(Boolean);
-  $('#ridge').textContent = !lost.length ? 'In dry air you could see mountains 20 km away in every lesson.' : lost.length === L.length ? 'The smog hides anything 20 km away all day.' : `The smog hides the ridge in ${lost.length > 1 ? 'lessons' : 'lesson'} ${list(lost)}. The numbers are PM2.5 in µg/m³.`;
+  $('#ridge').textContent = !lost.length ? 'In dry air you could see mountains 20 km away in every lesson.' : lost.length === L.length ? 'The smog hides anything 20 km away all day.' : `The smog hides the ridge in ${lost.length > 1 ? 'lessons' : 'lesson'} ${list(lost)}.`;
+  $('#view').setAttribute('aria-label', `The mountains across the school day. ${$('#ridge').textContent}`);
+  if (same) $('#ridge').innerHTML += `<br><b>For every class:</b> ${esc(said[0])}`;
   bellForm(); calForm(all); notice(p, pm, L, place); animate(pm); save();
 }
-function row(c, i, p, pm, L) {
+function row(c, i, p, L, advice) {
   const to = p ? p.to[i] : c.lesson, move = to !== c.lesson, a = Math.min(to, c.lesson), b = Math.max(to, c.lesson), id = `r${i}`;
   const sel = (k, o) => `<select id="${id}${k}" data-k="${k}">${Object.entries(o).map(([v, t]) => `<option value="${v}" ${c[k] === v ? 'selected' : ''}>${t}</option>`).join('')}</select>`;
   return `<div class="row" data-i="${i}"><div class="who"><input class="name" data-k="name" value="${esc(c.name)}" maxlength="12" aria-label="Class name"><button class="edit" aria-expanded="${open === i}">${AGES[c.age]} yrs, ${c.minutes} min${c.fixed ? ', locked' : ''}</button></div>
     <div class="track" role="radiogroup" aria-label="Current lesson for ${esc(c.name)}">${move ? `<i class="go ${to < c.lesson ? 'back' : ''}" style="grid-column:${a + 1}/${b + 2};--span:${b - a + 1}"></i>` : ''}${L.map((l, k) => `<button role="radio" aria-checked="${k === c.lesson}" tabindex="${k === c.lesson ? 0 : -1}" data-l="${k}" class="${k === c.lesson ? 'now' : ''} ${k === to ? 'to' : ''}" style="grid-column:${k + 1}" aria-label="Lesson ${l.n}${k === c.lesson ? ', now' : ''}${k === to && move ? ', suggested' : ''}"></button>`).join('')}</div>
-    <p class="say">${!p ? '' : move ? `<b>Lesson ${to + 1} instead of ${c.lesson + 1}, ${p.then[i] <= p.now[i] ? `${pct(1 - p.then[i] / p.now[i])}% less` : `${pct(p.then[i] / p.now[i] - 1)}% more, to free a cleaner lesson for another class`}.</b> ` : `<b>Stay in lesson ${c.lesson + 1}.</b> `}${category(pm[to]).advice}</p>
+    <p class="say">${!p ? '' : move ? `<b>Lesson ${to + 1} instead of ${c.lesson + 1}, ${p.then[i] <= p.now[i] ? `${pct(1 - p.then[i] / p.now[i])}% less` : `${pct(p.then[i] / p.now[i] - 1)}% more, to free a cleaner lesson for another class`}.</b> ` : `<b>Stay in lesson ${c.lesson + 1}.</b> `}${advice}</p>
     ${open === i ? `<div class="form"><label for="${id}age">Age ${sel('age', AGES)}</label><label for="${id}effort">Doing ${sel('effort', EFFORT)}</label><label>Minutes outside <input type="number" data-k="minutes" min="5" max="${S.bells.length}" value="${c.minutes}"></label><label class="tick"><input type="checkbox" data-k="fixed" ${c.fixed ? 'checked' : ''}> This lesson can’t move</label><button class="del">Remove ${esc(c.name) || 'class'}</button></div>` : ''}</div>`;
 }
 function wireRows() {
@@ -97,9 +100,10 @@ function wireRows() {
 }
 function animate(pm) {
   cancelAnimationFrame(raf);
-  const cvs = [...document.querySelectorAll('.pane canvas')], from = shown.length === pm.length ? shown : pm, t0 = performance.now(), gap = parseFloat(getComputedStyle($('.head')).columnGap) || 0;
-  const step = now => { const t = calm ? 1 : Math.min(1, (now - t0) / 900), e = 1 - (1 - t) ** 4; shown = pm.map((v, i) => from[i] + (v - from[i]) * e); cvs.forEach((c, i) => paint(c, shown[i], i, pm.length, gap)); if (t < 1) raf = requestAnimationFrame(step); };
-  step(t0);
+  const view = $('#view'), panes = document.querySelectorAll('.pane'), land = $('#land').offsetHeight, gap = (parseFloat(getComputedStyle($('.head')).columnGap) || 0) / 2, x0 = panes[0].getBoundingClientRect().left - gap, x1 = panes[pm.length - 1].getBoundingClientRect().right + gap;
+  const from = shown.length === pm.length ? shown : pm, t0 = performance.now();
+  const step = now => { const t = calm ? 1 : Math.min(1, (now - t0) / 900), e = 1 - (1 - t) ** 4; shown = pm.map((v, i) => from[i] + (v - from[i]) * e); paint(view, land, x0, x1, shown); if (t < 1) raf = requestAnimationFrame(step); };
+  step(t0); photo($('#clear canvas'), view, land, 5);
 }
 let rs; addEventListener('resize', () => { clearTimeout(rs); rs = setTimeout(() => { if (air) animate(shown); }, 80); });
 
@@ -134,7 +138,7 @@ function notice(p, pm, L, place) {
   $('#langs').querySelectorAll('button').forEach(b => b.onclick = () => { S.lang = b.dataset.g; draw(); $(`[data-g="${S.lang}"]`).focus(); });
   const t = T[S.lang], extra = v => { const k = category(v).key; return k === 'sensitive' ? `, ${t.easy}` : k === 'unhealthy' ? `, ${t.gym}` : k === 'very' || k === 'hazard' ? `, ${t.stayin}` : ''; };
   const rows = p ? S.classes.map((c, i) => ({ l: p.to[i], s: (p.to[i] !== c.lesson ? t.move(c.name, c.lesson + 1, p.to[i] + 1, clock(L[p.to[i]].from)) : t.stay(c.name, c.lesson + 1, clock(L[c.lesson].from))) + extra(pm[p.to[i]]) })).sort((a, b) => a.l - b.l).map(r => r.s) : [];
-  $('#notice').lang = S.lang; $('#notice').textContent = `${t.t}, ${S.lang === 'kk' ? kkDate(dateOf(day)) : fmt(day, { weekday: 'long', day: 'numeric', month: 'long' }, t.loc)}\n${t.air(place)}\n\n${rows.join('\n')}`;
+  $('#notice').lang = S.lang; $('#notice').innerHTML = `<b>${t.t}, ${S.lang === 'kk' ? kkDate(dateOf(day)) : fmt(day, { weekday: 'long', day: 'numeric', month: 'long' }, t.loc)}</b>\n${esc(t.air(place))}\n\n${esc(rows.join('\n'))}`;
 }
 $('#copy').onclick = async e => { const b = e.target; try { await navigator.clipboard.writeText($('#notice').textContent); b.textContent = 'Copied'; } catch { b.textContent = 'Select the text to copy it'; } setTimeout(() => { b.textContent = 'Copy the notice'; }, 2000); };
 $('#print').onclick = () => print();
